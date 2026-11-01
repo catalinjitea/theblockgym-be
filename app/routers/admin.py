@@ -31,7 +31,7 @@ from app.models.promo_code import (
 from app.models.qr_card import QRCard
 from app.models.user import User
 from app.core.email import send_welcome_email
-from app.schemas.auth import AdminRegisterRequest, UserResponse
+from app.schemas.auth import AdminRegisterRequest, PartnerProgram, UserResponse
 from app.schemas.membership import MembershipResponse
 
 router = APIRouter()
@@ -426,6 +426,7 @@ async def admin_register_user(
         hashed_password=hash_password(body.password),
         terms_accepted_at=now,
         privacy_accepted_at=now,
+        partner_program=body.partner_program,
     )
     db.add(user)
     await db.flush()
@@ -592,6 +593,7 @@ class AdminUpdateUserRequest(BaseModel):
     email: Optional[str] = None
     phone_number: Optional[str] = None
     age: Optional[int] = None
+    partner_program: Optional[PartnerProgram] = None
 
 @router.patch("/users/{user_id}", response_model=UserResponse)
 async def update_user(
@@ -610,6 +612,9 @@ async def update_user(
     if body.email is not None: user.email = body.email
     if body.phone_number is not None: user.phone_number = body.phone_number
     if body.age is not None: user.age = body.age
+    # None is meaningful here (not a partner member), so clear it when sent
+    # explicitly rather than treating it as "leave unchanged"
+    if "partner_program" in body.model_fields_set: user.partner_program = body.partner_program
 
     return user
 

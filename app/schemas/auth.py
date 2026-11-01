@@ -1,6 +1,9 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, EmailStr, computed_field
+
+# Mirrors PARTNER_PROGRAMS in app/models/user.py
+PartnerProgram = Literal["wellhub", "esx"]
 
 # ── Register ──────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
@@ -12,6 +15,7 @@ class RegisterRequest(BaseModel):
     age: Optional[int] = None
     terms_accepted: bool
     privacy_accepted: bool
+    partner_program: Optional[PartnerProgram] = None
 
 # ── Login ─────────────────────────────────────────────────────────────────────
 class LoginRequest(BaseModel):
@@ -67,6 +71,7 @@ class UserResponse(BaseModel):
     is_active: bool
     is_admin: bool
     is_trainer: bool = False
+    partner_program: Optional[str] = None
     terms_accepted_at: Optional[datetime]
     privacy_accepted_at: Optional[datetime]
     created_at: datetime
@@ -95,6 +100,7 @@ class AdminRegisterRequest(BaseModel):
     age: Optional[int] = None
     terms_accepted: bool
     privacy_accepted: bool
+    partner_program: Optional[PartnerProgram] = None
 
 # ── Profile update ────────────────────────────────────────────────────────────
 class UpdateProfileRequest(BaseModel):
@@ -103,6 +109,10 @@ class UpdateProfileRequest(BaseModel):
     email: Optional[EmailStr] = None
     phone_number: Optional[str] = None
     age: Optional[int] = None
+
+class UpdatePartnerProgramRequest(BaseModel):
+    # Required but nullable: null switches back to a regular account
+    partner_program: Optional[PartnerProgram]
 
 class UpdatePasswordRequest(BaseModel):
     current_password: str

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin
+from app.core.dependencies import get_current_user, require_admin, require_user
 from app.core.email import send_password_reset_email, send_welcome_email
 from app.core.security import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
@@ -23,6 +23,7 @@ from app.schemas.auth import (
     LoginRequest,
     RegisterRequest,
     ResetPasswordRequest,
+    UpdatePartnerProgramRequest,
     UpdatePasswordRequest,
     UpdateProfileRequest,
     UserResponse,
@@ -68,6 +69,7 @@ async def register(body: RegisterRequest, response: Response, db: AsyncSession =
         hashed_password=hash_password(body.password),
         terms_accepted_at=now,
         privacy_accepted_at=now,
+        partner_program=body.partner_program,
     )
     db.add(user)
     await db.flush()
@@ -139,6 +141,18 @@ async def update_profile(
     if body.age is not None:
         current_user.age = body.age
 
+    return current_user
+
+
+# ── PATCH /auth/me/partner-program ────────────────────────────────────────────
+# Members manage this themselves, the same as at registration. Kept apart from
+# PATCH /auth/me, which stays admin-only.
+@router.patch("/me/partner-program", response_model=UserResponse)
+async def update_partner_program(
+    body: UpdatePartnerProgramRequest,
+    current_user: User = Depends(require_user),
+):
+    current_user.partner_program = body.partner_program
     return current_user
 
 

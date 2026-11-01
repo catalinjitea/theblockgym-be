@@ -42,9 +42,14 @@ async def _booking_access_error(user: User, session: Session, db: AsyncSession) 
 
     Classes are included with every membership: any active membership whose
     period covers the session's date grants access, whatever the plan type,
-    with no per-plan session quota. Returns None when allowed, otherwise a
-    {code, message} dict describing why not.
+    with no per-plan session quota. Partner-program members (WellHub, ESX) pay
+    the partner instead of us, so they may book without any membership.
+    Returns None when allowed, otherwise a {code, message} dict describing
+    why not.
     """
+    if user.partner_program:
+        return None
+
     now = ro_now()
     result = await db.execute(
         select(Membership).where(

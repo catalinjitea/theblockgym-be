@@ -58,6 +58,10 @@ QR cards are created/reused in three places: IPN handler (`payments.py`), `assig
 
 Overlap checks are enforced before creating any membership. The query pattern is: `start_date < new_end AND end_date > new_start`.
 
+## Domain: Partner programs (WellHub / ESX)
+
+`User.partner_program` is `"wellhub"` (formerly 7card), `"esx"`, or `NULL` for a regular member. Partner members pay the partner, not us, so they hold no `Membership` — but `_booking_access_error` in [app/routers/sessions.py](app/routers/sessions.py) lets them book classes anyway. The value is self-declared — at registration, and later via `PATCH /auth/me/partner-program` from the account page's Profil tab (its own endpoint because `PATCH /auth/me` is admin-only). Admins can set or clear it via `PATCH /admin/users/{id}` (sending `null` clears it, unlike the other fields there).
+
 ## Domain: Promo Codes
 
 Percentage-off codes for online checkout only — admins cannot attach a discount to a manually assigned membership.
