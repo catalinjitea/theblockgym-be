@@ -60,7 +60,10 @@ async def _booking_access_error(user: User, session: Session, db: AsyncSession) 
     )
     memberships = result.scalars().all()
     if not memberships:
-        return {"code": "no_membership", "message": "Ai nevoie de un abonament activ pentru a rezerva o clasă."}
+        return {
+            "code": "no_membership",
+            "message": "Pentru a rezerva o clasă ai nevoie de un abonament activ sau de un cont WellHub / ESX.",
+        }
 
     covering = [m for m in memberships if m.start_date <= session.start_datetime <= m.end_date]
     if not covering:
