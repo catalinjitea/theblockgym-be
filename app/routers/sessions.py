@@ -191,6 +191,7 @@ async def trainer_sessions(
     response = []
     for session in sessions:
         confirmed = [b for b in session.bookings if b.status == "confirmed"]
+        cancelled = [b for b in session.bookings if b.status == "cancelled"]
         response.append(TrainerSessionResponse(
             id=session.id,
             title=session.title,
@@ -199,6 +200,7 @@ async def trainer_sessions(
             max_capacity=session.max_capacity,
             booked_count=len(confirmed),
             bookings=[BookedUserResponse(first_name=b.user.first_name, last_name=b.user.last_name) for b in confirmed],
+            cancellations=[BookedUserResponse(first_name=b.user.first_name, last_name=b.user.last_name) for b in cancelled],
         ))
 
     return response

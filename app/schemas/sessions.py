@@ -15,6 +15,8 @@ class TrainerSessionResponse(BaseModel):
     max_capacity: int
     booked_count: int
     bookings: list[BookedUserResponse]
+    # Members who booked and then cancelled; rebooking moves them back to bookings
+    cancellations: list[BookedUserResponse]
 
 
 class SessionResponse(BaseModel):
