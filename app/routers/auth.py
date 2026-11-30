@@ -1,4 +1,3 @@
-import os
 import secrets
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -9,12 +8,13 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin, require_user
 from app.core.email import send_password_reset_email, send_welcome_email
 from app.core.security import (
-    ACCESS_TOKEN_EXPIRE_MINUTES,
-    ADMIN_TOKEN_EXPIRE_MINUTES,
-    create_access_token,
+    COOKIE_NAME,
+    IS_PRODUCTION,
     create_unsubscribe_token,
     decode_unsubscribe_token,
     hash_password,
+    issue_access_token,
+    set_auth_cookie,
     verify_password,
 )
 from app.models.user import User
@@ -30,21 +30,6 @@ from app.schemas.auth import (
 )
 
 router = APIRouter()
-
-IS_PRODUCTION = os.getenv("ENVIRONMENT", "development") == "production"
-COOKIE_NAME = "access_token"
-
-# ── Helper: set auth cookie ───────────────────────────────────────────────────
-def set_auth_cookie(response: Response, token: str, max_age_minutes: int) -> None:
-    response.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        httponly=True,
-        secure=IS_PRODUCTION,
-        samesite="none" if IS_PRODUCTION else "lax",
-        max_age=max_age_minutes * 60,
-        path="/",
-    )
 
 
 # ── POST /auth/register ───────────────────────────────────────────────────────
@@ -74,9 +59,8 @@ async def register(body: RegisterRequest, response: Response, db: AsyncSession =
     db.add(user)
     await db.flush()
 
-    expire_minutes = ACCESS_TOKEN_EXPIRE_MINUTES
-    token = create_access_token(subject=str(user.id), expires_delta=timedelta(minutes=expire_minutes))
-    set_auth_cookie(response, token, max_age_minutes=expire_minutes)
+    token, lifetime = issue_access_token(user.id)
+    set_auth_cookie(response, token, lifetime)
 
     await send_welcome_email(user.email, user.first_name)
 
@@ -95,9 +79,8 @@ async def login(body: LoginRequest, response: Response, db: AsyncSession = Depen
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive.")
 
-    expire_minutes = ADMIN_TOKEN_EXPIRE_MINUTES if user.is_admin else ACCESS_TOKEN_EXPIRE_MINUTES
-    token = create_access_token(subject=str(user.id), expires_delta=timedelta(minutes=expire_minutes))
-    set_auth_cookie(response, token, max_age_minutes=expire_minutes)
+    token, lifetime = issue_access_token(user.id)
+    set_auth_cookie(response, token, lifetime)
     return user
 
 

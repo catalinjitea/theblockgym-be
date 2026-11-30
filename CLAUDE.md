@@ -38,7 +38,7 @@ There is no test suite in this project.
 
 **DB session pattern:** `get_db()` in [app/core/database.py](app/core/database.py) is a FastAPI dependency that yields an `AsyncSession`, auto-commits on success and rolls back on exception. Always use `await db.flush()` to get generated IDs mid-transaction before the commit that `get_db` handles.
 
-**Auth:** JWT stored in an httponly cookie named `access_token`. `get_current_user` reads and validates it. `require_user` and `require_admin` are composed on top. Admin tokens have a longer expiry (24h default vs 60min for users).
+**Auth:** JWT stored in an httponly cookie named `access_token`. `get_current_user` reads and validates it. `require_user` and `require_admin` are composed on top. Sessions slide, identically for users and admins: `get_current_user` reissues the cookie (at most once a day, via the injected `Response`) so it expires after `ACCESS_TOKEN_EXPIRE_MINUTES` of inactivity (default 7 days), capped at `SESSION_MAX_DAYS` (default 30) after login via the token's `auth_time` claim. A refresh set by the dependency is lost on routes that return a `Response` object directly — harmless, the next request refreshes.
 
 **Router registration:** All routers are registered in [app/main.py](app/main.py). The `qr_cards` router is mounted at `/admin/qrcards` (not `/qrcards`).
 
